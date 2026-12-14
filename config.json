@@ -1,0 +1,77 @@
+{
+  "default_lm": "ntv3",
+  "runs_dir": "runs",
+  "results_dir": "results",
+  "datasets": {
+    "Cas9": {
+      "samples": "data/Cas9.xlsx",
+      "features": {
+        "ntv3": {
+          "423": {"directory": "features/Cas9/ntv3-100m-pre_context423_target33", "embedding_dim": 768, "target_start": 200}
+        }
+      },
+      "splits": {
+        "random3": {"weights": {"ntv3": {"423": {"published": "weights/Cas9/split3"}}}},
+        "random4": {"weights": {"ntv3": {"423": {"published": "weights/Cas9/split4"}}}}
+      }
+    },
+    "eSpCas9": {
+      "samples": "data/eSpCas9.xlsx",
+      "features": {
+        "ntv3": {
+          "423": {"directory": "D:/finaldownload/eSpCas9_NTv3_423/ntv3-100m-pre_context423_target33", "embedding_dim": 768, "target_start": 200}
+        },
+        "evo2": {
+          "2023": {"directory": "D:/finaldownload/eSpCas9_Evo2_2023nt", "embedding_dim": 4096, "target_start": 1000}
+        },
+        "rna-fm": {
+          "1000": {"directory": "features/eSpCas9/rnafm_context1000_target33", "embedding_dim": 640, "target_start": 488}
+        },
+        "rnaernie": {
+          "423": {"directory": "features/eSpCas9/rnaernie_context423_target33", "embedding_dim": 768, "target_start": 200}
+        },
+        "ernie-rna": {
+          "1023": {"directory": "features/eSpCas9/ernierna_context1023_target33", "embedding_dim": 768, "target_start": 500}
+        },
+        "rinalmo-giga": {
+          "3023": {"directory": "features/eSpCas9/rinalmo-giga_context3023_target33", "embedding_dim": 1280, "target_start": 1500}
+        }
+      },
+      "splits": {
+        "random3": {"weights": {"ntv3": {"423": {"published": "weights/eSpCas9/split3"}}}},
+        "random4": {"weights": {"ntv3": {"423": {"published": "weights/eSpCas9/split4"}}}},
+        "genomic": {
+          "samples": "data/eSpCas9_genomic_split.xlsx",
+          "features": {
+            "onehot": {"0": {"embedding_dim": 0}},
+            "ntv3": {
+              "33": {"directory": "", "embedding_dim": 768, "target_start": 0},
+              "423": {"directory": "D:/finaldownload/eSpCas9_NTv3_423", "embedding_dim": 768, "target_start": 200}
+            }
+          }
+        }
+      }
+    },
+    "Cas9_recA": {
+      "samples": "data/Cas9_recA.xlsx",
+      "features": {
+        "ntv3": {
+          "423": {"directory": "D:/finaldownload/eSpCas9_NTv3_423/ntv3-100m-pre_context423_target33", "embedding_dim": 768, "target_start": 200}
+        }
+      },
+      "splits": {
+        "random3": {"weights": {"ntv3": {"423": {"published": "weights/Cas9_recA/split3"}}}},
+        "random4": {"weights": {"ntv3": {"423": {"published": "weights/Cas9_recA/split4"}}}}
+      }
+    },
+    "sample": {
+      "samples": "data/sample.xlsx",
+      "features": {
+        "ntv3": {
+          "423": {"directory": "features/sample", "embedding_dim": 768, "target_start": 200}
+        }
+      },
+      "splits": {"random3": {}, "random4": {}}
+    }
+  }
+}
