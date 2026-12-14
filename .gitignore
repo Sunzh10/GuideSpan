@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+runs/
+results/
+features/*
+!features/sample/
+!features/sample/*.npz
+weights/
+*.pt
+*.pth
+*.safetensors
+*.inspect.ndjson
