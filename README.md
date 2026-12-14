@@ -4,7 +4,7 @@ GuideSpan predicts on-target sgRNA activity on three *Escherichia coli* K-12 ben
 
 <p align="center">
   <a href="assets/guidespan-overview.png">
-    <img src="assets/guidespan-overview.svg" alt="GuideSpan workflow for context-aware sgRNA activity prediction and uncertainty estimation" width="920">
+    <img src="assets/guidespan-overview.png" alt="GuideSpan workflow for context-aware sgRNA activity prediction and uncertainty estimation" width="920">
   </a>
 </p>
 
