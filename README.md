@@ -2,9 +2,15 @@
 
 GuideSpan predicts on-target sgRNA activity on three *Escherichia coli* K-12 benchmarks. The main model combines a 33-nt one-hot input with NTv3-100M embeddings at the same positions. NTv3 encodes a 423-nt genomic window before the 33 target-site embeddings are retained.
 
+<p align="center">
+  <a href="assets/guidespan-overview.png">
+    <img src="assets/guidespan-overview.svg" alt="GuideSpan workflow for context-aware sgRNA activity prediction and uncertainty estimation" width="920">
+  </a>
+</p>
+
 [Quick start](#quick-start) · [Data and checkpoints](#data-and-checkpoints) · [Train](#train) · [Evaluate](#evaluate) · [Reproduce the genomic split experiments](#reproduce-the-genomic-split-experiments)
 
-<!-- Add the paper and archive links here when available. A pipeline figure can be linked from assets/ using a relative path. -->
+<!-- Add the paper and archive links here when available. -->
 
 ## Quick start
 
