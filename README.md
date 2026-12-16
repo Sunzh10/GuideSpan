@@ -8,54 +8,244 @@ GuideSpan predicts on-target sgRNA activity and estimates prediction uncertainty
   </a>
 </p>
 
-[Requirements](#0-requirements) · [Use GuideSpan](#1-use-guidespan) · [Running options](#2-running-options) · [Data and checkpoints](#3-data-and-checkpoints) · [Citations](#4-citations)
+[Requirements](#0-requirements) · [Options](#1-command-line-options) · [Required arguments](#required-arguments-by-task) · [Examples](#2-usage-examples) · [Data and checkpoints](#3-data-and-checkpoints) · [Citations](#4-citations) · [Cite GuideSpan](#5-how-to-cite-guidespan)
 
 ## 0. Requirements
 
-The archived GuideSpan training runs used this environment.
+The archived GuideSpan runs used the following versions.
 
 ```text
 Python 3.12
 PyTorch 2.7.1
 ```
 
-Create an environment and install the dependencies from the repository root.
+Install the dependencies in your Python environment.
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-On Windows PowerShell, use `py -3.12 -m venv .venv` to create the environment and `.\.venv\Scripts\Activate.ps1` to activate it. For GPU use, install a PyTorch build matching your CUDA setup. [PyTorch installation](https://pytorch.org/get-started/locally/)
+For GPU support, choose a [PyTorch build compatible with your CUDA setup](https://pytorch.org/get-started/locally/).
 
-Run the bundled synthetic example to check the installation on CPU.
+Precomputed embeddings require only the dependencies above. Generating new NTv3 embeddings also requires `transformers`, `accelerate` and a local copy of the [NTv3-100M checkpoint](https://huggingface.co/InstaDeepAI/NTv3_100M_pre).
+
+## 1. Command-line options
+
+```text
+python predict.py [options]
+python test.py [options]
+python train.py [options]
+python prepare_ntv3.py [options]
+```
+
+Use `predict.py` for per-sample predictions or `test.py` for metrics alone. Use `train.py` to fit a model and `prepare_ntv3.py` to prepare new inputs. The [required arguments by task](#required-arguments-by-task) are listed at the end of this section.
+
+### Dataset and model
+
+These options apply to `predict.py`, `test.py` and `train.py`.
+
+```text
+--dataset NAME
+```
+
+**Required.** Select a key under `datasets` in the configuration file. The supplied keys are `Cas9`, `eSpCas9`, `Cas9_recA` and `sample`. The last one selects the bundled synthetic dataset.
+
+```text
+--config PATH.json
+```
+
+**Optional.** Use a different configuration file. The default is [`config.json`](config.json) beside the scripts. Relative paths inside the JSON file start from its directory. Relative paths supplied on the command line start from the current working directory.
+
+```text
+--split {3,4,random,random3,random4,genomic}
+```
+
+**Default** `random3`. The values `3` and `random` also select the three-way split. Use `4` or `random4` for the four-way split with a calibration set. The supplied `genomic` split is available for `eSpCas9`.
+
+```text
+--lm {ntv3,evo2,rna-fm,rnaernie,ernie-rna,rinalmo-giga,onehot}
+```
+
+**Default** `default_lm` in the configuration file, initially `ntv3`. Choose a model configured for the selected dataset and split. The `onehot` baseline uses only the local sequence. See [available feature archives](#precomputed-features-and-released-weights).
+
+```text
+--window NT
+```
+
+By default, GuideSpan selects the largest encoding window configured for the model and split. For NTv3, this is 423 nt. The window specifies how many nucleotides the language model encodes. GuideSpan retains 33 positions. Omit this option for `onehot`.
+
+### Device and help
+
+All four scripts accept the following options.
+
+```text
+--device DEVICE
+```
+
+**Default** `cuda:0` if CUDA is available, otherwise `cpu`. Select `cpu` or a specific CUDA device such as `cuda:1`.
+
+```text
+-h, --help
+```
+
+Print the options accepted by the selected script and exit.
+
+### Checkpoints for prediction and evaluation
+
+These options apply to `predict.py` and `test.py`.
+
+```text
+--weights-source {published,trained}
+```
+
+**Default** `published` for `predict.py` and `trained` for `test.py`. To compare their results, select the same source in both scripts.
+
+- `published` reads the directory at `datasets.<dataset>.splits.<split>.weights.<lm>.<window>.published`.
+- `trained` reads the run directory unless a `trained` directory is set alongside `published`. Choose this source in `predict.py` after training locally.
+
+```text
+--weight-seed INTEGER
+```
+
+**Optional.** Select one checkpoint, such as `seed_43.pt` for seed 43. By default, both scripts load all available `seed_*.pt` files in the selected directory. With multiple checkpoints, the ensemble score is the mean prediction for each sample.
+
+### Input and output files
+
+The following three options apply to `predict.py` and `prepare_ntv3.py`. Their roles differ between scripts.
+
+```text
+--input PATH.xlsx
+```
+
+**Prediction** accepts a custom workbook or uses the fixed test set when this option is omitted. **Preparation** requires a workbook. Use a sheet named `Samples` with one row per query.
+
+| Column | When to include it |
+| --- | --- |
+| `sample_id` | Required. A unique text identifier for the query. |
+| `spacer20` | Required. The 20-nt DNA sequence in target orientation. |
+| `archive_sample_id` | Optional. Identifies a specific record in the selected archive. |
+| `local33` | Optional. The corresponding 33-nt target-site sequence. |
+| `context423` | Required for prediction when a query has no archive match. Can also distinguish archived records. |
+
+```text
+--output PATH.xlsx
+```
+
+**Prediction** accepts an optional output path. **Preparation** requires a separate output workbook for the sequences and coordinates. Use a different filename from the input workbook.
+
+By default, `predict.py` writes `predictions_<source>_<selection>.xlsx` and `test.py` writes `test_<source>_<selection>.xlsx` under `results_dir/<dataset>/<split>/<lm>_<window>nt/`. For `onehot`, the last directory is `onehot/`. The selection is `all` or `seed_<number>`. The metrics-only script `test.py` uses `results_dir` and has no `--output` option.
+
+| Sheet | Contents |
+| --- | --- |
+| `Predictions` | `sample_id`, `archive_sample_id` when matched, `predicted_score`, `aleatoric_sd`, `epistemic_sd`, `total_sd` and `members`. Fixed test runs also include `observed_score`. |
+| `Metrics` | Test sample count, Spearman correlation, Pearson correlation and MSE for each checkpoint and, when multiple checkpoints are loaded, the ensemble. |
+
+Custom prediction produces only `Predictions`. Fixed test prediction produces both sheets. The uncertainty columns report model-based standard deviations in the original activity units. With one checkpoint, `epistemic_sd` is zero by construction. Calibrated prediction intervals require a separate calibration step.
+
+```text
+--features-dir DIRECTORY
+```
+
+**Prediction** reads new NTv3 feature files from this directory for queries without an archive match. **Preparation** writes one `<sample_id>.npz` file per query here when generating embeddings. Archived features are read from the configuration file.
+
+### Reference and feature preparation
+
+These two options apply only to `prepare_ntv3.py`.
+
+```text
+--reference-fasta PATH.fna
+```
+
+**Required.** Path to the uncompressed reference FASTA for `NC_000913.3`. Archived predictions with precomputed embeddings do not require this file.
+
+```text
+--ntv3-model-dir DIRECTORY
+```
+
+**Required for embedding generation.** Select the local pretrained NTv3 directory and provide `--features-dir` as the destination. Omit both options to prepare only the sequence and coordinate workbook.
+
+### Training
+
+These two options apply only to `train.py`.
+
+```text
+--seeds INTEGER [INTEGER ...]
+```
+
+**Default** 43, 44, 45, 46 and 47 for benchmark runs, or 43 for `sample`. Supply distinct integers separated by spaces. Training saves one checkpoint per seed.
+
+```text
+--epochs INTEGER
+```
+
+**Default** up to 100 epochs per seed, or one epoch for `sample`. Supply a positive integer to change the limit.
+
+### Paths in the configuration file
+
+| Setting | Purpose |
+| --- | --- |
+| `datasets.<dataset>.samples` | Workbook with measured scores and partition assignments. Training and fixed test evaluation read this file directly. Custom prediction also uses it for archive lookup and score scaling. |
+| `datasets.<dataset>.features.<lm>.<window>.directory` | Directory containing the unpacked feature files. The genomic split uses its own `samples` and `features` entries under `datasets.eSpCas9.splits.genomic`. |
+| `runs_dir` | Training output root. Each run saves `seed_*.pt` and `validation.json` with the best epoch, validation Spearman correlation and training history. Choose a new output root to repeat a run if its directory is occupied. |
+| `results_dir` | Default output root for predictions and test metrics. |
+
+### Model inputs
+
+| Model branch | Input stored or constructed |
+| --- | --- |
+| Local sequence | A 33-nt DNA string containing the protospacer, PAM and 10 nt immediately downstream of the PAM. The loader converts it to a 33 × 4 one-hot matrix. |
+| Language model | One `<sample_id>.npz` file per input. The main model uses 33 × 768 embeddings obtained at the same positions after NTv3 encodes the 423-nt window. |
+
+An NTv3 cache file stores `embedding`, `sample_id`, `target_33nt_dna`, `input_length_nt` and `target_start_in_input`. For newly prepared query features, the loader also verifies `input_sequence_sha256` against the provided context. Keep any supplied `run_metadata.json` with the archive.
+
+### Required arguments by task
+
+The table assumes the supplied defaults. A dataset still needs the corresponding workbook, features and, for evaluation, checkpoints. If your dataset is registered in a separate JSON file, also pass `--config`.
+
+| Task | Script | Arguments to supply |
+| --- | --- | --- |
+| Predict the fixed test set with released weights | `predict.py` | `--dataset` only. Omit `--input` to include test metrics. |
+| Predict queries that match the archive | `predict.py` | `--dataset`, `--input` |
+| Predict queries with new NTv3 features | `predict.py` | `--dataset`, `--input`, `--features-dir` |
+| Predict with locally trained weights | `predict.py` | Add `--weights-source trained` to the relevant prediction command. |
+| Report test metrics only | `test.py` | `--dataset` for trained weights. Add `--weights-source published` for released weights. |
+| Train on a configured dataset | `train.py` | `--dataset` |
+| Prepare a workbook of sequences and coordinates | `prepare_ntv3.py` | `--input`, `--reference-fasta`, `--output` |
+| Prepare the workbook and generate embeddings | `prepare_ntv3.py` | The same three arguments plus `--ntv3-model-dir` and `--features-dir` |
+
+## 2. Usage examples
+
+### Check the installation on CPU
+
+The bundled synthetic dataset includes its own features. This example trains one model for one epoch, then evaluates the saved checkpoint. It requires no external downloads after installation.
 
 ```bash
 python train.py --dataset sample --device cpu
 python predict.py --dataset sample --weights-source trained --device cpu
 ```
 
-The precomputed embeddings use the core environment above. To generate new NTv3 embeddings, also install `transformers` and `accelerate` and obtain a local copy of the original pretrained checkpoint. [NTv3-100M checkpoint and setup](https://huggingface.co/InstaDeepAI/NTv3_100M_pre)
+With the supplied configuration, check `results/sample/random3/ntv3_423nt/predictions_trained_all.xlsx` for the `Predictions` and `Metrics` sheets.
 
-## 1. Use GuideSpan
+### Evaluate the fixed test set
 
-### Predict the fixed test set and reproduce its performance
-
-Use the released weights and the matching NTv3 feature archive for the selected dataset and split. This example predicts all eSpCas9 test samples in the original three-way split and saves per-sample scores, uncertainty and test metrics in one Excel workbook.
+Once the [released weights and precomputed features](#precomputed-features-and-released-weights) are in place, use the default settings to evaluate the eSpCas9 three-way split.
 
 ```bash
-python predict.py --dataset eSpCas9 --split 3 --lm ntv3 --window 423 --weights-source published
+python predict.py --dataset eSpCas9
 ```
 
-Use [`test.py`](test.py) with the same selection arguments for the metrics-only report. To evaluate weights from a local training run, use `--weights-source trained`. To evaluate only one checkpoint, add `--weight-seed 43`.
+This writes per-sample predictions and metrics to `results/eSpCas9/random3/ntv3_423nt/predictions_published_all.xlsx`. To save only the metrics, explicitly select the released weights in `test.py`.
+
+```bash
+python test.py --dataset eSpCas9 --weights-source published
+```
 
 ### Predict your own sequences with the released weights
 
 Create an `.xlsx` workbook with a sheet named `Samples`. Add one row per query with a unique text `sample_id` and the target-oriented DNA sequence in `spacer20`. Choose the released checkpoint and archived features for the benchmark that corresponds to the model you want to use.
 
 ```bash
-python predict.py --dataset eSpCas9 --split 3 --lm ntv3 --window 423 --input my_guides.xlsx --output my_predictions.xlsx
+python predict.py --dataset eSpCas9 --input my_guides.xlsx --output my_predictions.xlsx
 ```
 
 GuideSpan first looks for the 20-nt sequence in the selected benchmark workbook. For a unique match, it reuses the archived 33-nt input and cached embedding. If more than one archived row matches, provide its `archive_sample_id` or the exact `context423` to distinguish the records.
@@ -64,7 +254,7 @@ For a query absent from the archive, use [`prepare_ntv3.py`](prepare_ntv3.py) to
 
 ```bash
 python prepare_ntv3.py --input new_guides.xlsx --reference-fasta reference/GCF_000005845.2_ASM584v2_genomic.fna --ntv3-model-dir models/NTv3_100M_pre --output new_guides_prepared.xlsx --features-dir features/new_guides
-python predict.py --dataset eSpCas9 --split 3 --lm ntv3 --window 423 --input new_guides_prepared.xlsx --features-dir features/new_guides --output new_predictions.xlsx
+python predict.py --dataset eSpCas9 --input new_guides_prepared.xlsx --features-dir features/new_guides --output new_predictions.xlsx
 ```
 
 Use `prepare_ntv3.py` on the rows that need new features. To predict archived and new queries together, combine the original archived queries and the prepared new rows in one `Samples` sheet and pass the new feature directory to `predict.py`. The model reports predictions on the activity scale stored with the checkpoint. Evaluation against measured activity uses a labeled test set.
@@ -94,84 +284,23 @@ Copy [`config.json`](config.json) as `my_config.json`. Add a new key under `data
 ```
 
 ```bash
-python train.py --config my_config.json --dataset my_data --split 3 --lm ntv3 --window 423
-python predict.py --config my_config.json --dataset my_data --split 3 --lm ntv3 --window 423 --weights-source trained
+python train.py --config my_config.json --dataset my_data
+python predict.py --config my_config.json --dataset my_data --weights-source trained
 ```
 
 Training fits the score scaler on the training rows and selects the best checkpoint for each seed by validation Spearman correlation. The test rows supply the final performance estimate.
 
-## 2. Running options
+### Reproduce the genomic split experiments
+
+The following commands train the three eSpCas9 configurations on the genomic split.
 
 ```bash
-python predict.py --help
-python prepare_ntv3.py --help
-python train.py --help
-python test.py --help
+python train.py --dataset eSpCas9 --split genomic --lm onehot
+python train.py --dataset eSpCas9 --split genomic --lm ntv3 --window 33
+python train.py --dataset eSpCas9 --split genomic --lm ntv3 --window 423
 ```
 
-### Select the model and configuration
-
-```text
---config PATH
---dataset NAME
---split {3,4,random3,random4,genomic}
---lm NAME
---window NT
---device {cpu,cuda:0}
-```
-
-- `--config` defaults to `config.json` in the script directory. Relative paths inside it are resolved from that file's directory.
-- `--dataset` selects a key under `datasets`. Released keys include `Cas9`, `eSpCas9` and `Cas9_recA`. Use a new key for custom training data.
-- `--split` defaults to `random3`. Use `4` for the four-way benchmark or `genomic` for the eSpCas9 chromosome-block split.
-- `--lm` uses `default_lm` from the configuration when omitted. The main model is `ntv3`.
-- `--window` selects the encoding length. When omitted, the scripts select the largest configured window for that model and split.
-- `--device` accepts `cpu` or a CUDA device, such as `cuda:0`. The default is the first available CUDA device, with CPU as the fallback.
-
-### Set input, feature and checkpoint paths
-
-```text
-predict.py
-  --input PATH.xlsx
-  --features-dir DIRECTORY
-  --weights-source {published,trained}
-  --weight-seed INTEGER
-
-prepare_ntv3.py
-  --input PATH.xlsx
-  --reference-fasta PATH.fna
-  --ntv3-model-dir DIRECTORY
-  --features-dir DIRECTORY
-```
-
-- **Prediction input.** Omit `--input` to use the fixed test set. For custom predictions, provide `sample_id` and `spacer20` in the `Samples` sheet. Optional inputs are `archive_sample_id`, `local33` and `context423`. Supply `context423` and `--features-dir` for queries with newly generated features. Activity scores are required for training and held-out evaluation.
-- **Reference and feature preparation.** `--reference-fasta` points to the NCBI `NC_000913.3` FASTA. Use `--ntv3-model-dir` for the local pretrained model and `--features-dir` for the output directory of the embeddings. Supply both options to generate embeddings. Omit both for coordinate and sequence preparation only.
-- **Benchmark input.** Set `datasets.<dataset>.samples` for the Excel workbook and `datasets.<dataset>.features.<lm>.<window>.directory` for the feature directory. The genomic split defines its own `samples` and `features` entries under `datasets.eSpCas9.splits.genomic`.
-- **Checkpoint input.** `predict.py` defaults to `published` and `test.py` defaults to `trained`. The published directory is configured under `datasets.<dataset>.splits.<split>.weights.<lm>.<window>.published`. Trained weights default to the configured run directory. To use a different directory, set `trained` alongside `published`. With `--weight-seed` omitted, the scripts load all available `seed_*.pt` files.
-
-### Set training and output paths
-
-```text
-train.py
-  --seeds INTEGER [INTEGER ...]
-  --epochs INTEGER
-
-predict.py / prepare_ntv3.py
-  --output PATH.xlsx
-```
-
-- **Training.** The defaults are seeds 43–47 and up to 100 epochs per seed. The synthetic example defaults to one seed and one epoch. `runs_dir` sets the output root. Each run writes `seed_*.pt` files and `validation.json`, which stores the selected epoch, validation Spearman and per-epoch training history. Set a new `runs_dir` for a repeat run.
-- **Prediction.** `--output` sets the Excel path. By default the workbook is saved under `results_dir/<dataset>/<split>/<lm>_<window>nt/`. The `Predictions` sheet contains `sample_id`, `archive_sample_id` where applicable, `predicted_score`, `aleatoric_sd`, `epistemic_sd`, `total_sd` and `members`. For the fixed test set the workbook also includes `observed_score` and a `Metrics` sheet with Spearman, Pearson and MSE for each checkpoint and the ensemble. The uncertainty columns are model-based standard deviations on the original activity scale. With one checkpoint, the ensemble-based epistemic estimate is zero by construction. Calibrated prediction intervals require a separate calibration step.
-- **Metrics-only evaluation.** `test.py` writes `test_<trained-or-published>_<all-or-seed>.xlsx` under the same configured results path.
-- **Reference preparation.** `prepare_ntv3.py --output` writes a workbook with `local33`, `context423`, the reference accession, the strand and the coordinates. When requested, per-sample `.npz` files are written to the supplied `--features-dir`.
-
-### Model inputs
-
-| Model branch | Input stored or constructed |
-| --- | --- |
-| Local sequence | A 33-nt DNA string containing the protospacer, PAM and 10 nt immediately downstream of the PAM. The loader converts it to a 33 × 4 one-hot matrix. |
-| Language model | One `<sample_id>.npz` file per input. The main model uses 33 × 768 embeddings obtained at the same positions after NTv3 encodes the 423-nt window. |
-
-An NTv3 cache file stores `embedding`, `sample_id`, `target_33nt_dna`, `input_length_nt` and `target_start_in_input`. For newly prepared query features, the loader also verifies `input_sequence_sha256` against the provided context. Keep any supplied `run_metadata.json` with the archive.
+Use the same selection in `predict.py` with `--weights-source trained` to evaluate each run.
 
 ## 3. Data and checkpoints
 
@@ -205,16 +334,6 @@ Place the released weights in the configured `published` directories. For exampl
 | `rinalmo-giga` | 3,023 | 33 × 1,280 |
 
 The five alternative language models are configured for eSpCas9. The genomic split also supports the eSpCas9 one-hot baseline via `--lm onehot` and local NTv3 embeddings via `--lm ntv3 --window 33`.
-
-To reproduce the three genomic-split configurations, run:
-
-```bash
-python train.py --dataset eSpCas9 --split genomic --lm onehot
-python train.py --dataset eSpCas9 --split genomic --lm ntv3 --window 33
-python train.py --dataset eSpCas9 --split genomic --lm ntv3 --window 423
-```
-
-Use the same selection in `predict.py` with `--weights-source trained` to evaluate each run.
 
 ## 4. Citations
 
