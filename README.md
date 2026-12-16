@@ -8,7 +8,6 @@ GuideSpan predicts on-target sgRNA activity and estimates prediction uncertainty
   </a>
 </p>
 
-[Requirements](#0-requirements) · [Options](#1-command-line-options) · [Required arguments](#required-arguments-by-task) · [Examples](#2-usage-examples) · [Data and checkpoints](#3-data-and-checkpoints) · [Citations](#4-citations) · [Cite GuideSpan](#5-how-to-cite-guidespan)
 
 ## 0. Requirements
 
