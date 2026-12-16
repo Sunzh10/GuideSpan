@@ -317,7 +317,7 @@ The genomic split uses block 3 for validation and block 5 for testing. The workb
 
 ### Precomputed features and released weights
 
-**Zenodo record** · DOI and download link pending.
+**Zenodo record** · [DOI and download link pending](https://doi.org/10.5281/zenodo.24996172).
 
 Download the feature archive for the selected dataset and model, then extract it under `features/`. For the eSpCas9 random split with NTv3 423 nt, set `datasets.eSpCas9.features.ntv3.423.directory` in [`config.json`](config.json) to the extracted directory that directly contains the `<sample_id>.npz` files. For example, use `features/eSpCas9/ntv3-100m-pre_context423_target33` if that is the extracted directory. For the genomic split, set the matching `directory` under `datasets.eSpCas9.splits.genomic.features`.
 
