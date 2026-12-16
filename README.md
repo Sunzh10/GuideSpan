@@ -336,7 +336,7 @@ All windows are oriented from 5′ to 3′ along the target sequence, with the p
 
 - **NTv3** uses `423 nt = 200 nt upstream + 20 nt protospacer + 3 nt PAM + 200 nt downstream`.
 - **Evo2** uses `2,023 nt = 1,000 nt upstream + 20 nt protospacer + 3 nt PAM + 1,000 nt downstream`.
-- **RNA-FM** uses `1,000 nt = 488 nt upstream + 20 nt protospacer + 3 nt PAM + 489 nt downstream`. The flanks differ by one nucleotide because the 1,000-nt window leaves 977 nt around the 23-nt protospacer–PAM segment.
+- **RNA-FM** uses `1,000 nt = 488 nt upstream + 20 nt protospacer + 3 nt PAM + 489 nt downstream`.
 - **RNAErnie** uses `423 nt = 200 nt upstream + 20 nt protospacer + 3 nt PAM + 200 nt downstream`.
 - **ERNIE-RNA** uses `1,023 nt = 500 nt upstream + 20 nt protospacer + 3 nt PAM + 500 nt downstream`.
 - **RiNALMo-giga** uses `3,023 nt = 1,500 nt upstream + 20 nt protospacer + 3 nt PAM + 1,500 nt downstream`.
