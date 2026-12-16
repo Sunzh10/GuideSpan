@@ -332,6 +332,17 @@ Place the released weights in the configured `published` directories. For exampl
 | `ernie-rna` | 1,023 | 33 × 768 |
 | `rinalmo-giga` | 3,023 | 33 × 1,280 |
 
+All windows are oriented from 5′ to 3′ along the target sequence, with the protospacer followed by the PAM. Upstream and downstream lengths below are measured relative to the 23-nt protospacer–PAM segment. Downstream flanks exclude the PAM itself.
+
+- **NTv3** uses `423 nt = 200 nt upstream + 20 nt protospacer + 3 nt PAM + 200 nt downstream`.
+- **Evo2** uses `2,023 nt = 1,000 nt upstream + 20 nt protospacer + 3 nt PAM + 1,000 nt downstream`.
+- **RNA-FM** uses `1,000 nt = 488 nt upstream + 20 nt protospacer + 3 nt PAM + 489 nt downstream`. The flanks differ by one nucleotide because the 1,000-nt window leaves 977 nt around the 23-nt protospacer–PAM segment.
+- **RNAErnie** uses `423 nt = 200 nt upstream + 20 nt protospacer + 3 nt PAM + 200 nt downstream`.
+- **ERNIE-RNA** uses `1,023 nt = 500 nt upstream + 20 nt protospacer + 3 nt PAM + 500 nt downstream`.
+- **RiNALMo-giga** uses `3,023 nt = 1,500 nt upstream + 20 nt protospacer + 3 nt PAM + 1,500 nt downstream`.
+
+Each feature archive retains embeddings for the same `33 nt = 20 nt protospacer + 3 nt PAM + 10 nt immediately downstream of the PAM`. The Evo2 features were already cropped to these 33 positions during extraction. All fusion configurations use this same 33-nt sequence for the one-hot branch, regardless of the language model encoding window. For NTv3, padding the token input to 512 positions does not extend the 423-nt genomic window.
+
 The five alternative language models are configured for eSpCas9. The genomic split also supports the eSpCas9 one-hot baseline via `--lm onehot` and local NTv3 embeddings via `--lm ntv3 --window 33`.
 
 ## 4. Citations
