@@ -3,8 +3,8 @@
 GuideSpan predicts on-target sgRNA activity and estimates prediction uncertainty on *Escherichia coli* K-12 benchmarks. The main model combines a 33-nt one-hot input with NTv3 embeddings at the same 33 target-site positions.
 
 <p align="center">
-  <a href="assets/guidespan-overview.svg">
-    <img src="assets/guidespan-overview.svg" alt="GuideSpan workflow for context-aware sgRNA activity prediction and uncertainty estimation" width="920">
+  <a href="data/figure1.png">
+    <img src="data/figure1.png" alt="GuideSpan workflow for context-aware sgRNA activity prediction and uncertainty estimation" width="920">
   </a>
 </p>
 
