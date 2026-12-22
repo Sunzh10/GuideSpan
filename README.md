@@ -415,6 +415,3 @@ The five alternative language models are configured for eSpCas9. The genomic spl
 - Paszke, A. et al. PyTorch: An Imperative Style, High-Performance Deep Learning Library. *Advances in Neural Information Processing Systems* 32 (2019). [Paper](https://proceedings.neurips.cc/paper_files/paper/2019/hash/bdbca288fee7f92f2bfa9f7012727740-Abstract.html)
 - Virtanen, P. et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. *Nature Methods* 17, 261–272 (2020). [DOI](https://doi.org/10.1038/s41592-019-0686-2)
 
-## 5. How to cite GuideSpan
-
-<!-- GuideSpan manuscript URL and citation will be added here. -->
